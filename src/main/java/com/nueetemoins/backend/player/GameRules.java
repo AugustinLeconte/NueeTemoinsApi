@@ -80,4 +80,9 @@ public final class GameRules {
         int i = Math.min(Math.max(attempts, 1), WORDLE_WIN_XP.length) - 1;
         return Math.max(XP_MINIGAME_MIN, WORDLE_WIN_XP[i]);
     }
+
+    public static java.time.Instant nextResetAt() {
+        return java.time.LocalDate.now(GAME_ZONE).plusDays(1)
+            .atStartOfDay(GAME_ZONE).toInstant();
+    }
 }
