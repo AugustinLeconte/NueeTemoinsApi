@@ -2,6 +2,7 @@ package com.nueetemoins.backend.card;
 
 import java.text.Collator;
 import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.Comparator;
 import java.util.List;
@@ -236,6 +237,23 @@ public class CardService {
                 imageStorage.deleteByUrl(url);
             }
         });
+    }
+
+    @Transactional(readOnly = true)
+    public List<CardResponse> findSaintsOfTheDay(LocalDate date, String lang, String country) {
+        String l = normLocale(lang);
+        String c = normCountry(country);
+        LocalDate d = date != null ? date : LocalDate.now();
+
+        Collator collator = Collator.getInstance(Locale.forLanguageTag(l));
+        collator.setStrength(Collator.PRIMARY);
+
+        return cardRepository
+            .findByEffectiveFeastDate(c, DEFAULT_COUNTRY, d.getMonthValue(), d.getDayOfMonth())
+            .stream()
+            .map(card -> toResponse(card, l, c))
+            .sorted(Comparator.comparing(CardResponse::title, Comparator.nullsLast(collator::compare)))
+            .toList();
     }
 
     private static String normLocale(String l)  { return (l == null || l.isBlank()) ? DEFAULT_LOCALE  : l.trim().toLowerCase(); }

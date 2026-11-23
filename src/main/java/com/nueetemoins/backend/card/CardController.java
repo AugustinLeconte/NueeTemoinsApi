@@ -1,7 +1,9 @@
 package com.nueetemoins.backend.card;
 
+import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,6 +44,14 @@ public class CardController {
                                @RequestParam(required = false) String lang,
                                @RequestParam(required = false) String country) {
         return cardService.findByPublicId(publicId, lang, country);
+    }
+
+    @GetMapping("/today")
+    public List<CardResponse> getSaintsOfTheDay(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String lang,
+            @RequestParam(required = false) String country) {
+        return cardService.findSaintsOfTheDay(date, lang, country);
     }
 
     @GetMapping("/{publicId}/admin")
