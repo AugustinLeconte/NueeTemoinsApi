@@ -9,9 +9,11 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.nueetemoins.backend.player.GameRules;
 import com.nueetemoins.backend.player.dto.WalletResponse;
 import com.nueetemoins.backend.profile.ProfileService;
 import com.nueetemoins.backend.shop.dto.FreeOffersResponse;
+import com.nueetemoins.backend.shop.dto.PackStoreResponse;
 import com.nueetemoins.backend.shop.dto.ShopItemResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -54,5 +56,17 @@ public class ShopController {
     public WalletResponse claimAd(@RequestAttribute("userId") String userId) {
         profileService.require(userId);
         return rewardService.claimAd(userId);
+    }
+
+    @GetMapping("/packs/price")
+    public PackStoreResponse packPrice(@RequestAttribute("userId") String userId) {
+        profileService.require(userId);
+        return new PackStoreResponse(GameRules.PACK_PRICE);
+    }
+
+    @PostMapping("/packs/buy")
+    public WalletResponse buyPack(@RequestAttribute("userId") String userId) {
+        profileService.require(userId);
+        return shopService.buyPack(userId);
     }
 }

@@ -59,7 +59,7 @@ public class PlayerCollectionService {
 
     public WalletResponse toResponse(PlayerWallet w, List<String> newAchievements) {
         boolean available = !LocalDate.now(ZONE).equals(w.getLastDailyPack());
-        return new WalletResponse(w.getCoins(), w.getPacksSinceRare(), available, newAchievements);
+        return new WalletResponse(w.getCoins(), w.getPacks(), w.getPacksSinceRare(), available, newAchievements);
     }
 
     boolean addXp(PlayerWallet w, int amount) {

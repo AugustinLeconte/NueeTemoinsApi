@@ -83,10 +83,10 @@ public class PlayerController {
         return progressService.packOffers(userId);
     }
 
-    @PostMapping("/shop/packs/{level}/open")
-    public PackResult openLevelPack(@RequestAttribute("userId") String userId, @PathVariable int level) {
+    @PostMapping("/packs/open")
+    public PackResult openFromStock(@RequestAttribute("userId") String userId) {
         var p = profileService.require(userId);
-        return progressService.openLevelPack(userId, level, p.language(), p.country());
+        return packService.openFromStock(userId, p.language(), p.country());
     }
 
     @PostMapping("/shop/packs/{level}/claim")

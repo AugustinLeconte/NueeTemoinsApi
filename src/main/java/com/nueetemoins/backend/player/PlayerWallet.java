@@ -26,6 +26,9 @@ public class PlayerWallet {
     @Column(nullable = false)
     private int xp;
 
+    @Column(nullable = false)
+    private int packs;
+
     @Column(name = "packs_since_rare", nullable = false)
     private int packsSinceRare;
 

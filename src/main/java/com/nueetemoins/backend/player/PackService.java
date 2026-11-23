@@ -159,4 +159,14 @@ public class PackService {
         }
         return items.get(items.size() - 1);
     }
+
+    @Transactional
+    public PackResult openFromStock(String userId, String lang, String country) {
+        PlayerWallet wallet = collection.lockWallet(userId);
+        if (wallet.getPacks() <= 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "No pack in stock");
+        }
+        wallet.setPacks(wallet.getPacks() - 1);
+        return open(userId, wallet, PackType.STANDARD, lang, country);
+    }
 }

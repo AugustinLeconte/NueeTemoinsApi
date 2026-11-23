@@ -12,6 +12,8 @@ public final class GameRules {
     public static final ZoneId GAME_ZONE = ZoneId.of("Europe/Paris");
     public static final int XP_MINIGAME_MIN = 5;
 
+    public static final int PACK_PRICE = 500;
+
     private static final int[] WORDLE_WIN_XP = {50, 30, 25, 20, 15, 10};
 
     public static final int MAX_LEVEL = 5;

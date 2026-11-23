@@ -53,18 +53,15 @@ public class PlayerProgressService {
     public List<PackOfferResponse> packOffers(String userId) {
         PlayerWallet wallet = collection.lockWallet(userId);
         int level = GameRules.levelForXp(wallet.getXp());
-        Set<Integer> opened = claimRepository.findOpenedLevelsByUserId(userId);
-        Set<Integer> stored = claimRepository.findStoredLevelsByUserId(userId);
+        Set<Integer> claimed = claimRepository.findLevelsByUserId(userId);
 
         List<PackOfferResponse> offers = new ArrayList<>();
         int last = Math.min(GameRules.MAX_PLAYER_LEVEL, level + PREVIEW_LEVELS);
         for (int l = 2; l <= last; l++) {
             PackType type = GameRules.levelPackType(l);
-            PackOfferStatus status =
-                opened.contains(l) ? PackOfferStatus.OPENED
-                : stored.contains(l) ? PackOfferStatus.CLAIMED
-                : l <= level         ? PackOfferStatus.AVAILABLE
-                :                      PackOfferStatus.LOCKED;
+            PackOfferStatus status = claimed.contains(l) ? PackOfferStatus.CLAIMED
+                                : l <= level          ? PackOfferStatus.AVAILABLE
+                                :                       PackOfferStatus.LOCKED;
             offers.add(new PackOfferResponse(l, type.name(), type.size, status));
         }
         return offers;
@@ -84,21 +81,9 @@ public class PlayerProgressService {
         PlayerPackClaim claim = new PlayerPackClaim();
         claim.setUserId(userId);
         claim.setLevel(level);
-        claim.setOpened(false);
+        claim.setOpened(true);               // colonne conservée, droppable plus tard
         claimRepository.save(claim);
+        wallet.setPacks(wallet.getPacks() + 1);
         return packOffers(userId);
-    }
-
-    /** Page Packs : ouvre un pack précédemment récupéré. */
-    @Transactional
-    public PackResult openLevelPack(String userId, int level, String lang, String country) {
-        PlayerWallet wallet = collection.lockWallet(userId);
-        PlayerPackClaim claim = claimRepository.findByUserIdAndLevel(userId, level)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Pack not claimed"));
-        if (claim.isOpened()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Pack already opened");
-        }
-        claim.setOpened(true);
-        return packService.open(userId, wallet, GameRules.levelPackType(level), lang, country);
     }
 }

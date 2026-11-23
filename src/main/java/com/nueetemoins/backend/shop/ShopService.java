@@ -80,4 +80,15 @@ public class ShopService {
         List<String> newAch = achievementService.checkAndUnlock(userId, wallet);
         return collection.toResponse(wallet, newAch);
     }
+
+    @Transactional
+    public WalletResponse buyPack(String userId) {
+        PlayerWallet wallet = collection.lockWallet(userId);
+        if (wallet.getCoins() < GameRules.PACK_PRICE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Not enough coins");
+        }
+        wallet.setCoins(wallet.getCoins() - GameRules.PACK_PRICE);
+        wallet.setPacks(wallet.getPacks() + 1);
+        return collection.toResponse(wallet, List.of());
+    }
 }
