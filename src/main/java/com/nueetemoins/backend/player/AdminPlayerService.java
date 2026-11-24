@@ -14,6 +14,7 @@ import com.nueetemoins.backend.achievement.AchievementService;
 import com.nueetemoins.backend.player.dto.AdminPlayerResponse;
 import com.nueetemoins.backend.player.dto.GiftRequest;
 import com.nueetemoins.backend.profile.AccountService;
+import com.nueetemoins.backend.profile.Role;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,17 +26,17 @@ public class AdminPlayerService {
     private final PlayerWalletRepository wallets;
     private final PlayerCollectionService collection;
     private final AchievementService achievementService;
-    private final AccountService accountService;   // celui de ton ProfileController (ajuste l'import)
+    private final AccountService accountService;
 
-    private record Row(String userId, String pseudo, String country) {}
+    private record Row(String userId, String pseudo, String country, String role) {}
 
     @Transactional(readOnly = true)
     public List<AdminPlayerResponse> list(String adminId, String q, int page, int size) {
         List<Row> rows = jdbc.query("""
-            SELECT user_id, pseudo, country FROM profiles
+            SELECT user_id, pseudo, country, role FROM profiles
             WHERE user_id <> ? AND LOWER(pseudo) LIKE ?
             ORDER BY pseudo LIMIT ? OFFSET ?""",
-            (rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3)),
+            (rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString("role").toUpperCase()),
             adminId, "%" + q.toLowerCase() + "%", size, page * size);
         return rows.stream().map(r -> toResponse(r, wallets.findById(r.userId())
             .orElseGet(() -> { var w = new PlayerWallet(); w.setUserId(r.userId()); return w; })))
@@ -77,8 +78,8 @@ public class AdminPlayerService {
         if (adminId.equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot target yourself");
         }
-        List<Row> rows = jdbc.query("SELECT user_id, pseudo, country FROM profiles WHERE user_id = ?",
-            (rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3)), userId);
+        List<Row> rows = jdbc.query("SELECT user_id, pseudo, country, role FROM profiles WHERE user_id = ?",
+            (rs, i) -> new Row(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString("role").toUpperCase()), userId);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found");
         return rows.get(0);
     }
@@ -86,7 +87,7 @@ public class AdminPlayerService {
     private AdminPlayerResponse toResponse(Row r, PlayerWallet w) {
         boolean daily = !LocalDate.now(PlayerCollectionService.ZONE).equals(w.getLastDailyPack());
         return new AdminPlayerResponse(r.userId(), r.pseudo(), r.country(),
-            w.getCoins(), w.getPacks(), w.getXp(), collection.progressOf(w), daily);
+            w.getCoins(), w.getPacks(), w.getXp(), collection.progressOf(w), daily, r.role());
     }
 
     private void audit(String adminId, String target, String action, String details) {

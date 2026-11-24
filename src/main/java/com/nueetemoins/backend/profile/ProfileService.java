@@ -28,18 +28,19 @@ public class ProfileService {
     private final CardNameService cards;
 
     public record Info(String pseudo, String country, String language,
-                    String patronCardId, boolean termsAccepted) {}
+                   String patronCardId, boolean termsAccepted, Role role) {}
     public record Found(String userId, Info info) {}
 
     private static Info toInfo(ResultSet rs) throws SQLException {
         return new Info(rs.getString("pseudo"), rs.getString("country"),
-                        rs.getString("language"), rs.getString("patron_card_id"),
-                        TERMS_VERSION.equals(rs.getString("terms_accepted_version")));
+            rs.getString("language"), rs.getString("patron_card_id"),
+            TERMS_VERSION.equals(rs.getString("terms_accepted_version")),
+            Role.valueOf(rs.getString("role").toUpperCase()));
     }
 
     public Info require(String userId) {
         List<Info> rows = jdbc.query(
-            "SELECT pseudo, country, language, patron_card_id, terms_accepted_version FROM profiles WHERE user_id = ?",
+            "SELECT pseudo, country, language, patron_card_id, terms_accepted_version, role FROM profiles WHERE user_id = ?",
             (rs, i) -> toInfo(rs), userId);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
         return rows.get(0);
@@ -47,7 +48,7 @@ public class ProfileService {
 
     public Found requireByPseudo(String pseudo) {
         List<Found> rows = jdbc.query(
-            "SELECT user_id, pseudo, country, language, patron_card_id, terms_accepted_version FROM profiles WHERE pseudo = ?",
+            "SELECT user_id, pseudo, country, language, patron_card_id, terms_accepted_version, role FROM profiles WHERE pseudo = ?",
             (rs, i) -> new Found(rs.getString("user_id"), toInfo(rs)),
             pseudo);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found");
@@ -79,6 +80,18 @@ public class ProfileService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown card");
         }
         int updated = jdbc.update("UPDATE profiles SET patron_card_id = ? WHERE user_id = ?", id, userId);
+        if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
+    }
+
+    public Role roleOf(String userId) {
+        List<String> rows = jdbc.queryForList(
+            "SELECT role FROM profiles WHERE user_id = ?", String.class, userId);
+        return rows.isEmpty() ? Role.USER : Role.valueOf(rows.get(0).toUpperCase());
+    }
+
+    public void setRole(String userId, Role role) {
+        int updated = jdbc.update("UPDATE profiles SET role = ? WHERE user_id = ?",
+            role.name().toLowerCase(), userId);
         if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
     }
 }

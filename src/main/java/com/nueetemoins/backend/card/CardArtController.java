@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.nueetemoins.backend.card.dto.CardArtRequest;
 import com.nueetemoins.backend.card.dto.CardArtResponse;
+import com.nueetemoins.backend.profile.RequireRole;
+import com.nueetemoins.backend.profile.Role;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class CardArtController {
     }
 
     @PostMapping("/api/cards/{cardPublicId}/arts")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     @ResponseStatus(HttpStatus.CREATED)
     public CardArtResponse create(@PathVariable String cardPublicId,
                                   @Valid @RequestBody CardArtRequest request,
@@ -46,11 +49,13 @@ public class CardArtController {
     }
 
     @GetMapping("/api/arts/{artPublicId}/admin")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     public CardArtRequest getAdmin(@PathVariable String artPublicId) {
         return artService.findAdmin(artPublicId);
     }
 
     @PutMapping("/api/arts/{artPublicId}")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     public CardArtResponse update(@PathVariable String artPublicId,
                                   @Valid @RequestBody CardArtRequest request,
                                   @RequestParam(required = false) String lang) {
@@ -58,6 +63,7 @@ public class CardArtController {
     }
 
     @DeleteMapping("/api/arts/{artPublicId}")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String artPublicId) { artService.delete(artPublicId); }
 }

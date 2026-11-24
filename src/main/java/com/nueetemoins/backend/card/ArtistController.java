@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.nueetemoins.backend.card.dto.ArtistRequest;
 import com.nueetemoins.backend.card.dto.ArtistResponse;
+import com.nueetemoins.backend.profile.RequireRole;
+import com.nueetemoins.backend.profile.Role;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,14 +36,17 @@ public class ArtistController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     public ArtistResponse create(@Valid @RequestBody ArtistRequest request) { return artistService.create(request); }
 
     @PutMapping("/{publicId}")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     public ArtistResponse update(@PathVariable String publicId, @Valid @RequestBody ArtistRequest request) {
         return artistService.update(publicId, request);
     }
 
     @DeleteMapping("/{publicId}")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String publicId) { artistService.delete(publicId); }
 }

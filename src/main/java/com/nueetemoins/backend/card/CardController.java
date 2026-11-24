@@ -21,6 +21,8 @@ import com.nueetemoins.backend.card.dto.CardRequest;
 import com.nueetemoins.backend.card.dto.CardResponse;
 import com.nueetemoins.backend.card.dto.FeastDateRequest;
 import com.nueetemoins.backend.card.dto.TranslationRequest;
+import com.nueetemoins.backend.profile.RequireRole;
+import com.nueetemoins.backend.profile.Role;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
@@ -55,10 +57,12 @@ public class CardController {
     }
 
     @GetMapping("/{publicId}/admin")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     public CardAdminResponse getAdmin(@PathVariable String publicId) { return cardService.findAdmin(publicId); }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     public CardResponse create(@Valid @RequestBody CardRequest request,
                                @RequestParam(required = false) String lang,
                                @RequestParam(required = false) String country) {
@@ -66,6 +70,7 @@ public class CardController {
     }
 
     @PutMapping("/{publicId}/translations/{locale}")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void putTranslation(@PathVariable String publicId, @PathVariable String locale,
                                @Valid @RequestBody TranslationRequest request) {
@@ -73,6 +78,7 @@ public class CardController {
     }
 
     @PutMapping("/{publicId}/families")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void putFamilies(@PathVariable String publicId,
                             @RequestBody @NotEmpty List<String> families) {
@@ -80,6 +86,7 @@ public class CardController {
     }
 
     @PutMapping("/{publicId}/feast-dates/{countryCode}")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void putFeastDate(@PathVariable String publicId, @PathVariable String countryCode,
                              @Valid @RequestBody FeastDateRequest request) {
@@ -87,6 +94,7 @@ public class CardController {
     }
 
     @PutMapping("/{publicId}")
+    @RequireRole({Role.ADMIN, Role.TRANSLATOR})
     public CardResponse update(@PathVariable String publicId, @Valid @RequestBody CardRequest request,
                                @RequestParam(required = false) String lang,
                                @RequestParam(required = false) String country) {
@@ -94,6 +102,7 @@ public class CardController {
     }
 
     @DeleteMapping("/{publicId}")
+    @RequireRole({Role.ADMIN})
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable String publicId) { cardService.delete(publicId); }
 }
