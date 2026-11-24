@@ -19,6 +19,7 @@ public class WebConfig implements WebMvcConfigurer {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of(
                 "https://nuee-de-temoins.netlify.app",
+                "https://nuee-de-temoins.fr",
                 "http://localhost:8100",
                 "http://localhost:4200"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
