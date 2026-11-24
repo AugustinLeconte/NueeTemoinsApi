@@ -23,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ProfileService {
     public static final String TERMS_VERSION = "2026-11-20";
+    private static final java.util.Set<String> SUPPORTED_LANGUAGES = java.util.Set.of("fr", "en", "es", "de");
 
     private final JdbcTemplate jdbc;
     private final CardNameService cards;
@@ -92,6 +93,14 @@ public class ProfileService {
     public void setRole(String userId, Role role) {
         int updated = jdbc.update("UPDATE profiles SET role = ? WHERE user_id = ?",
             role.name().toLowerCase(), userId);
+        if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
+    }
+
+    public void setLanguage(String userId, String language) {
+        if (language == null || !SUPPORTED_LANGUAGES.contains(language)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported language");
+        }
+        int updated = jdbc.update("UPDATE profiles SET language = ? WHERE user_id = ?", language, userId);
         if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
     }
 }

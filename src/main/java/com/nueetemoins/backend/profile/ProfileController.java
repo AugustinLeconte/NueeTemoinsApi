@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.nueetemoins.backend.profile.ProfileService.Info;
+import com.nueetemoins.backend.profile.dto.LanguageRequest;
 
 import lombok.RequiredArgsConstructor;
 
@@ -67,5 +68,11 @@ public class ProfileController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteAccount(@RequestAttribute("userId") String userId) {
         accountService.delete(userId);
+    }
+
+    @PutMapping("/api/profile/language")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setLanguage(@RequestAttribute("userId") String userId, @RequestBody LanguageRequest r) {
+        profileService.setLanguage(userId, r.language());
     }
 }
