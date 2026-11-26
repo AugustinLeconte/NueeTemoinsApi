@@ -98,6 +98,7 @@ public class AuthEmailService {
         helper.setSubject(subject);
         helper.setText(html, true);
         mailSender.send(msg);
+        log.info("Email '{}' envoyé à {} en {}", linkType, email, languageOf(user));
     }
 
     private String expiryLine(Texts t, JsonNode data) {

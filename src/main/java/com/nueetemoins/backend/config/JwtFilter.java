@@ -40,19 +40,19 @@ public class JwtFilter extends OncePerRequestFilter {
         }
     }
 
-@Override
-protected boolean shouldNotFilter(HttpServletRequest request) {
-    String path = request.getRequestURI();
-    String method = request.getMethod();
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        String method = request.getMethod();
 
-    if ("OPTIONS".equalsIgnoreCase(method)) return true;
+        if ("OPTIONS".equalsIgnoreCase(method)) return true;
 
-    if ("POST".equalsIgnoreCase(method) && path.equals("/api/webhooks/neon")) return true;
+        if ("POST".equalsIgnoreCase(method) && path.equals("/api/webhooks/neon")) return true;
 
-    boolean isGet = "GET".equalsIgnoreCase(method);
-    return isGet && (path.equals("/health")
-            || path.startsWith("/api/images/")
-            || path.startsWith("/api/webhooks/")
-            || (path.startsWith("/api/cards") && !path.endsWith("/admin")));
-}
+        boolean isGet = "GET".equalsIgnoreCase(method);
+        return isGet && (path.equals("/health")
+                || path.startsWith("/api/images/")
+                || path.startsWith("/api/webhooks/")
+                || (path.startsWith("/api/cards") && !path.endsWith("/admin")));
+    }
 }

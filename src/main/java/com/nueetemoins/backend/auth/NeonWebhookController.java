@@ -37,7 +37,9 @@ public class NeonWebhookController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
-        JsonNode payload = mapper.readTree(raw);
+       JsonNode payload = mapper.readTree(raw);
+        String type = payload.path("event_type").asString();
+        log.info("Webhook Neon reçu : {} ({})", type, payload.path("event_data").path("link_type").asString());
         if ("send.magic_link".equals(payload.path("event_type").asString())) {
             emails.sendLink(payload.path("user"), payload.path("event_data"));
         }
