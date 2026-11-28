@@ -5,7 +5,6 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -24,7 +23,6 @@ import com.nueetemoins.backend.player.dto.PlayerCardResponse;
 import com.nueetemoins.backend.player.dto.ProgressResponse;
 import com.nueetemoins.backend.player.dto.UpgradeResponse;
 import com.nueetemoins.backend.player.dto.WalletResponse;
-import com.nueetemoins.backend.shop.dto.ShopItemResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -62,13 +60,13 @@ public class PlayerCollectionService {
         return new WalletResponse(w.getCoins(), w.getPacks(), w.getPacksSinceRare(), available, newAchievements);
     }
 
-    boolean addXp(PlayerWallet w, int amount) {
+    public boolean addXp(PlayerWallet w, int amount) {
         int before = GameRules.levelForXp(w.getXp());
         w.setXp(Math.min(w.getXp() + amount, GameRules.xpToReach(GameRules.MAX_PLAYER_LEVEL)));
         return GameRules.levelForXp(w.getXp()) > before;
     }
 
-    ProgressResponse progressOf(PlayerWallet w) {
+    public ProgressResponse progressOf(PlayerWallet w) {
         int xp = w.getXp();
         int level = GameRules.levelForXp(xp);
         int base = GameRules.xpToReach(level);

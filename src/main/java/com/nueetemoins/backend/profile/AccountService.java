@@ -38,7 +38,11 @@ public class AccountService {
         // 4. Amitiés (dans les deux sens)
         jdbc.update("DELETE FROM friendships WHERE requester_id = ? OR addressee_id = ?", userId, userId);
 
-        // 5. Profil en dernier
+        //5. Evenements
+        jdbc.update("DELETE FROM event_completions WHERE user_id = ?", userId);
+        jdbc.update("DELETE FROM player_fresco_pieces WHERE user_id = ?", userId);
+
+        // 6. Profil
         jdbc.update("DELETE FROM profiles WHERE user_id = ?", userId);
     }
 }
