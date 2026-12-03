@@ -1,0 +1,1 @@
+ALTER TABLE cards ADD COLUMN guess_card_enabled boolean NOT NULL DEFAULT false;

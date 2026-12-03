@@ -28,5 +28,7 @@ public interface CardRepository extends JpaRepository<Card, UUID> {
                                         @Param("fallback") String fallback,
                                         @Param("month") int month,
                                         @Param("day") int day);
+
+    List<Card> findByGuessCardEnabledTrue();
 }
 

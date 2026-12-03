@@ -1,18 +1,14 @@
 package com.nueetemoins.backend.card;
 
-import java.text.Collator;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 import org.hibernate.annotations.BatchSize;
 
-import com.nueetemoins.backend.card.dto.CardResponse;
 import com.nueetemoins.backend.family.Family;
 
 import jakarta.persistence.CascadeType;
@@ -60,6 +56,9 @@ public class Card {
     @OneToMany(mappedBy = "card", cascade = CascadeType.ALL, orphanRemoval = true)
     @BatchSize(size = 50)
     private List<CardArt> arts = new ArrayList<>();
+
+    @Column(name = "guess_card_enabled", nullable = false)
+    private boolean guessCardEnabled = false;
 
     public Optional<CardTranslation> findTranslation(String locale) {
         return translations.stream().filter(t -> t.getLocale().equals(locale)).findFirst();

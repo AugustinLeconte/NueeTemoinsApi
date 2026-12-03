@@ -47,17 +47,11 @@ public class DailyChallengeService {
     }
 
     private DailyChallenge build(MiniGameType game, LocalDate day) {
-        // Graine fixe par jour+jeu : tirage reproductible
         Random rnd = new Random(day.toEpochDay() * 31 + game.name().hashCode());
-        // Seules les cartes avec une illustration par défaut sont jouables, triées pour un tirage stable
-        List<Card> eligible = cardRepository.findAll().stream()
-            .filter(c -> c.findDefaultArt().isPresent())
-            .sorted(Comparator.comparing(Card::getPublicId))
-            .toList();
 
         List<String> ids = switch (game) {
-            case GUESS_CARD -> pickGuess(eligible, rnd);
-            case MEMORY -> pickMemory(eligible, rnd);
+            case GUESS_CARD -> pickGuess(eligibleFor(cardRepository.findByGuessCardEnabledTrue()), rnd);
+            case MEMORY     -> pickMemory(eligibleFor(cardRepository.findAll()), rnd);
             default -> throw new IllegalArgumentException("No daily challenge for " + game);
         };
         DailyChallenge c = new DailyChallenge();
@@ -67,6 +61,14 @@ public class DailyChallengeService {
         return c;
     }
 
+    /** Seules les cartes avec une illustration par défaut sont jouables, triées pour un tirage stable. */
+    private static List<Card> eligibleFor(List<Card> cards) {
+        return cards.stream()
+            .filter(c -> c.findDefaultArt().isPresent())
+            .sorted(Comparator.comparing(Card::getPublicId))
+            .toList();
+    }
+    
     private List<String> pickGuess(List<Card> eligible, Random rnd) {
         if (eligible.size() < GUESS_ROUNDS) throw notEnoughCards();
         List<Card> pool = new ArrayList<>(eligible);

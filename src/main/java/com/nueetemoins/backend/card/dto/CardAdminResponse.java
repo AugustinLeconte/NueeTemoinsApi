@@ -4,5 +4,5 @@ import java.util.List;
 
 public record CardAdminResponse(
     String publicId, List<String> families,
-    List<TranslationRequest> translations, List<FeastDateRequest> feastDates
+    List<TranslationRequest> translations, List<FeastDateRequest> feastDates, boolean guessCardEnabled
 ) {}

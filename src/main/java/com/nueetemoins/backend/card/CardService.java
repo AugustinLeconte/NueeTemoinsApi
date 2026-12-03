@@ -129,14 +129,19 @@ public class CardService {
             c.getTranslations().stream()
                 .map(t -> new TranslationRequest(t.getLocale(), t.getTitle(), t.getSubtitle(), t.getDescription()))
                 .toList(),
-            c.getFeastDates().stream()
+           c.getFeastDates().stream()
                 .map(fd -> new FeastDateRequest(fd.getCountryCode(), fd.getMonth(), fd.getDay()))
-                .toList());
+                .toList(),
+            c.isGuessCardEnabled());
     }
 
     @Transactional
     public CardResponse update(String publicId, CardRequest req, String lang, String country) {
         Card card = getOrThrow(publicId);
+
+        if (req.guessCardEnabled() != null) {
+            card.setGuessCardEnabled(req.guessCardEnabled());
+        }
 
         card.getFamilies().clear();
         card.getFamilies().addAll(familyService.resolveAll(req.families()));
