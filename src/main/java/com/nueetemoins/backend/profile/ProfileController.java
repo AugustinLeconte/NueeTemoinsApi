@@ -16,6 +16,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.nueetemoins.backend.profile.ProfileService.Info;
 import com.nueetemoins.backend.profile.dto.LanguageRequest;
+import com.nueetemoins.backend.profile.dto.ProfileRequest;
+import com.nueetemoins.backend.referral.ReferralService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,8 +27,8 @@ public class ProfileController {
     private final JdbcTemplate jdbc;
     private final ProfileService profileService;
     private final AccountService accountService;
+    private final ReferralService referralService;
 
-    record ProfileRequest(String pseudo, String country, String language, boolean acceptTerms) {}
     record PatronRequest(String cardId) {}
 
     @PostMapping("/api/profile")
@@ -38,9 +40,10 @@ public class ProfileController {
         try {
             String pseudo = p.pseudo().replaceAll("[\\s\\u00A0]+", " ").trim();
             jdbc.update("""
-                INSERT INTO profiles (user_id, pseudo, country, language, terms_accepted_version, terms_accepted_at)
-                VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)""",
-                userId, pseudo, p.country(), p.language(), ProfileService.TERMS_VERSION);
+                INSERT INTO profiles (user_id, pseudo, country, language, terms_accepted_version, terms_accepted_at, referral_code)
+                VALUES (?,?,?,?,?,CURRENT_TIMESTAMP,?)""",
+                userId, pseudo, p.country(), p.language(), ProfileService.TERMS_VERSION, referralService.newUniqueCode());
+            referralService.register(userId, p.referralCode());
             return ResponseEntity.ok().build();
         } catch (DuplicateKeyException e) {
             return ResponseEntity.status(409).body("Pseudo déjà pris");

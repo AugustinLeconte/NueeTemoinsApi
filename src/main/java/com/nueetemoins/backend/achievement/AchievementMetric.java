@@ -9,5 +9,9 @@ enum AchievementMetric {
     MINIGAME_WINS,            // parties gagnées, tous jeux confondus
     MINIGAME_PERFECT_WINS,    // victoires "parfaites" (ex. Wordle du 1er coup)
     MINIGAME_STREAK,          // jours consécutifs avec au moins une partie terminée
-    MINIGAME_DISTINCT_GAMES_WON // nb de mini-jeux différents déjà gagnés
+    MINIGAME_DISTINCT_GAMES_WON, // nb de mini-jeux différents déjà gagnés
+    REFERRALS_INVITED,        // amis invités (inscrits via le code)
+    REFERRALS_REACHED_5,      // filleuls ayant atteint le niveau 5
+    REFERRALS_REACHED_10,
+    REFERRALS_REACHED_50
 }

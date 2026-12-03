@@ -11,9 +11,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.nueetemoins.backend.achievement.AchievementService;
 import com.nueetemoins.backend.achievement.dto.AchievementResponse;
+import com.nueetemoins.backend.achievement.dto.ClaimResponse;
 import com.nueetemoins.backend.player.dto.PackOfferResponse;
 import com.nueetemoins.backend.player.dto.PackOfferStatus;
-import com.nueetemoins.backend.player.dto.PackResult;
 import com.nueetemoins.backend.player.dto.ProgressResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,6 @@ public class PlayerProgressService {
 
     private final PlayerCollectionService collection;
     private final PlayerPackClaimRepository claimRepository;
-    private final PackService packService;
     private final AchievementService achievementService;
 
     @Transactional
@@ -85,5 +84,11 @@ public class PlayerProgressService {
         claimRepository.save(claim);
         wallet.setPacks(wallet.getPacks() + 1);
         return packOffers(userId);
+    }
+
+    @Transactional
+    public ClaimResponse claimAchievement(String userId, String code) {
+        PlayerWallet wallet = collection.lockWallet(userId);
+        return achievementService.claim(userId, code, wallet);
     }
 }

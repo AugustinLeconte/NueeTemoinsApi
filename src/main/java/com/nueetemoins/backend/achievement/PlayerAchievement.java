@@ -31,6 +31,9 @@ public class PlayerAchievement {
     @Column(nullable = false)
     private String code;
 
+    @Column(name = "claimed_at")
+    private Instant claimedAt;
+
     @Column(name = "unlocked_at", nullable = false)
     private Instant unlockedAt = Instant.now();
 }
