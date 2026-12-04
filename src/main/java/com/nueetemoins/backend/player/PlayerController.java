@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.nueetemoins.backend.achievement.AchievementService;
 import com.nueetemoins.backend.achievement.dto.AchievementResponse;
 import com.nueetemoins.backend.achievement.dto.ClaimResponse;
 import com.nueetemoins.backend.player.dto.EquipRequest;
@@ -28,7 +27,6 @@ import com.nueetemoins.backend.profile.ProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-/** Tout ce qui concerne le joueur connecté. Langue et pays viennent de son profil. */
 @RestController
 @RequestMapping("/api/me")
 @RequiredArgsConstructor
@@ -38,7 +36,6 @@ public class PlayerController {
     private final PackService packService;
     private final ProfileService profileService;
     private final PlayerProgressService progressService;
-    private final AchievementService achievements;
 
     @GetMapping("/wallet")
     public WalletResponse wallet(@RequestAttribute("userId") String userId) {

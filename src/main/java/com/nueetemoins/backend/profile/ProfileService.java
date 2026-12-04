@@ -29,19 +29,22 @@ public class ProfileService {
     private final CardNameService cards;
 
     public record Info(String pseudo, String country, String language,
-                   String patronCardId, boolean termsAccepted, Role role) {}
+                    String patronCardId, boolean termsAccepted, Role role,
+                    boolean tutorialCompleted) {}
+
     public record Found(String userId, Info info) {}
 
     private static Info toInfo(ResultSet rs) throws SQLException {
         return new Info(rs.getString("pseudo"), rs.getString("country"),
             rs.getString("language"), rs.getString("patron_card_id"),
             TERMS_VERSION.equals(rs.getString("terms_accepted_version")),
-            Role.valueOf(rs.getString("role").toUpperCase()));
+            Role.valueOf(rs.getString("role").toUpperCase()),
+            rs.getBoolean("tutorial_completed"));
     }
 
     public Info require(String userId) {
         List<Info> rows = jdbc.query(
-            "SELECT pseudo, country, language, patron_card_id, terms_accepted_version, role FROM profiles WHERE user_id = ?",
+            "SELECT pseudo, country, language, patron_card_id, terms_accepted_version, role, tutorial_completed  FROM profiles WHERE user_id = ?",
             (rs, i) -> toInfo(rs), userId);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
         return rows.get(0);
@@ -49,7 +52,7 @@ public class ProfileService {
 
     public Found requireByPseudo(String pseudo) {
         List<Found> rows = jdbc.query(
-            "SELECT user_id, pseudo, country, language, patron_card_id, terms_accepted_version, role FROM profiles WHERE pseudo = ?",
+            "SELECT user_id, pseudo, country, language, patron_card_id, terms_accepted_version, role, tutorial_completed  FROM profiles WHERE pseudo = ?",
             (rs, i) -> new Found(rs.getString("user_id"), toInfo(rs)),
             pseudo);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found");
@@ -101,6 +104,12 @@ public class ProfileService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported language");
         }
         int updated = jdbc.update("UPDATE profiles SET language = ? WHERE user_id = ?", language, userId);
+        if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
+    }
+
+    public void setTutorialCompleted(String userId, boolean completed) {
+        int updated = jdbc.update("UPDATE profiles SET tutorial_completed = ? WHERE user_id = ?",
+            completed, userId);
         if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
     }
 }

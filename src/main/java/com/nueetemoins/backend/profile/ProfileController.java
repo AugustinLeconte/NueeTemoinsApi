@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.nueetemoins.backend.profile.ProfileService.Info;
 import com.nueetemoins.backend.profile.dto.LanguageRequest;
 import com.nueetemoins.backend.profile.dto.ProfileRequest;
+import com.nueetemoins.backend.profile.dto.TutorialRequest;
 import com.nueetemoins.backend.referral.ReferralService;
 
 import lombok.RequiredArgsConstructor;
@@ -77,5 +78,11 @@ public class ProfileController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setLanguage(@RequestAttribute("userId") String userId, @RequestBody LanguageRequest r) {
         profileService.setLanguage(userId, r.language());
+    }
+
+    @PutMapping("/api/profile/tutorial")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setTutorial(@RequestAttribute("userId") String userId, @RequestBody TutorialRequest r) {
+        profileService.setTutorialCompleted(userId, r.completed());
     }
 }
