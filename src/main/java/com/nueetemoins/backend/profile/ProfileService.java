@@ -7,6 +7,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,6 +34,14 @@ public class ProfileService {
                     boolean tutorialCompleted) {}
 
     public record Found(String userId, Info info) {}
+
+    public record PatronDto(String id, String name, String imageUrl) {}
+
+    public Optional<PatronDto> patronOf(String userId, String lang) {
+        return Optional.ofNullable(require(userId).patronCardId())
+            .flatMap(id -> cards.summaryOf(id, lang))
+            .map(s -> new PatronDto(s.id(), s.name(), s.imageUrl()));
+    }
 
     private static Info toInfo(ResultSet rs) throws SQLException {
         return new Info(rs.getString("pseudo"), rs.getString("country"),

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -84,5 +85,14 @@ public class ProfileController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void setTutorial(@RequestAttribute("userId") String userId, @RequestBody TutorialRequest r) {
         profileService.setTutorialCompleted(userId, r.completed());
+    }
+
+    @GetMapping("/api/profile/patron")
+    public ResponseEntity<ProfileService.PatronDto> getPatron(
+            @RequestAttribute("userId") String userId,
+            @RequestParam(defaultValue = "en") String lang) {
+        return profileService.patronOf(userId, lang)
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.noContent().build());
     }
 }
