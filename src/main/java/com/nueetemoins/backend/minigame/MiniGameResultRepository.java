@@ -25,4 +25,22 @@ public interface MiniGameResultRepository extends JpaRepository<MiniGameResult, 
 
     List<MiniGameResult> findByGameAndPlayedOnOrderByXpDescDurationMsAscCreatedAtAsc(
         MiniGameType game, LocalDate playedOn, Pageable pageable);
+
+    interface UserGameAverage {
+        String getUserId();
+        MiniGameType getGame();
+        Double getAvgXp();
+        Double getAvgAttempts();
+        Double getAvgDurationMs();
+        Long getPlays();
+    }
+
+    @Query("""
+        select r.userId as userId, r.game as game,
+            avg(r.xp) as avgXp, avg(r.attempts) as avgAttempts,
+            avg(r.durationMs) as avgDurationMs, count(r) as plays
+        from MiniGameResult r
+        group by r.userId, r.game
+        """)
+    List<UserGameAverage> findAveragesPerUserAndGame();
 }
