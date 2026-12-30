@@ -16,11 +16,10 @@ import lombok.RequiredArgsConstructor;
 public class GlobalLeaderboardService {
 
     private static final int TOP = 3;
-    private static final int MIN_PLAYS_OVERALL = 5;
     private static final int MIN_PLAYS_GAME = 5; // par jeu, et requis dans CHAQUE jeu pour le général
 
-    private final MiniGameResultRepository repo;
     private final ProfileService profiles;
+    private final LeaderboardStatsProvider statProvider;
 
     /** Ligne d'un classement par jeu. */
     public record GameEntry(int rank, String player, double avgXp, Double avgAttempts,
@@ -36,18 +35,12 @@ public class GlobalLeaderboardService {
 
     public record GlobalLeaderboard(OverallRanking overall, Map<MiniGameType, GameRanking> byGame) {}
 
-    private record Stat(String userId, MiniGameType game, double avgXp, Double avgAttempts,
+    public record Stat(String userId, MiniGameType game, double avgXp, Double avgAttempts,
                         Double avgDurationMs, long plays) {}
     private record Agg(String userId, double score, long plays) {}
 
-    @Transactional(readOnly = true)
     public GlobalLeaderboard get(String userId) {
-        List<Stat> stats = repo.findAveragesPerUserAndGame().stream()
-            .map(a -> new Stat(a.getUserId(), a.getGame(), a.getAvgXp(),
-                a.getAvgAttempts() == null ? null : round1(a.getAvgAttempts()),
-                a.getAvgDurationMs() == null ? null : (double) Math.round(a.getAvgDurationMs()),
-                a.getPlays()))
-            .toList();
+        List<Stat> stats = statProvider.stats();
 
         // ---- Classement par jeu ----
         Map<MiniGameType, List<Stat>> perGame = new EnumMap<>(MiniGameType.class);

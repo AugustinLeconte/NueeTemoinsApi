@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ import com.nueetemoins.backend.card.CardArt;
 import com.nueetemoins.backend.card.CardArtRepository;
 import com.nueetemoins.backend.card.CardArtService;
 import com.nueetemoins.backend.card.CardService;
+import com.nueetemoins.backend.card.dto.CardResponse;
 import com.nueetemoins.backend.player.dto.PlayerCardResponse;
 import com.nueetemoins.backend.player.dto.ProgressResponse;
 import com.nueetemoins.backend.player.dto.UpgradeResponse;
@@ -77,20 +79,25 @@ public class PlayerCollectionService {
 
     @Transactional(readOnly = true)
     public List<PlayerCardResponse> collection(String userId, String lang, String country) {
+        Map<String, CardResponse> catalog = cardService.findAll(lang, country).stream()
+        .collect(Collectors.toMap(CardResponse::publicId, Function.identity()));
         List<PlayerCard> cards = playerCardRepository.findByUserId(userId);
         Map<UUID, List<CardArt>> owned = playerArtRepository.findByUserId(userId).stream()
             .map(PlayerArt::getArt)
             .collect(Collectors.groupingBy(a -> a.getCard().getId()));
 
-        return cards.stream().map(pc -> new PlayerCardResponse(
-            cardService.toResponse(pc.getCard(), lang, country),
-            pc.getLevel(),
-            pc.getFragments(),
-            cardArtService.toResponse(pc.getEquippedArt(), lang),
-            owned.getOrDefault(pc.getCard().getId(), List.of()).stream()
-                .map(a -> cardArtService.toResponse(a, lang)).toList(),
-            GameRules.nextUpgradeCost(pc.getLevel())
-        )).toList();
+        return cards.stream().map(pc -> {
+            CardResponse cr = catalog.get(pc.getCard().getPublicId());
+            String title = cr.title();
+            return new PlayerCardResponse(
+                cr,
+                pc.getLevel(),
+                pc.getFragments(),
+                cardArtService.toResponse(pc.getEquippedArt(), lang, title),
+                owned.getOrDefault(pc.getCard().getId(), List.of()).stream()
+                    .map(a -> cardArtService.toResponse(a, lang, title)).toList(),
+                GameRules.nextUpgradeCost(pc.getLevel()));
+        }).toList();
     }
 
     @Transactional

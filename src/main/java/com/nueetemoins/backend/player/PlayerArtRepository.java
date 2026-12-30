@@ -13,7 +13,7 @@ import com.nueetemoins.backend.card.ArtSource;
 
 public interface PlayerArtRepository extends JpaRepository<PlayerArt, UUID> {
 
-    @EntityGraph(attributePaths = {"art", "art.card"})
+    @EntityGraph(attributePaths = {"art", "art.card", "art.artist"})
     List<PlayerArt> findByUserId(String userId);
 
     boolean existsByUserIdAndArtId(String userId, UUID artId);

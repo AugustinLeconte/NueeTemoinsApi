@@ -9,7 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PlayerCardRepository extends JpaRepository<PlayerCard, UUID> {
 
-    @EntityGraph(attributePaths = {"card", "equippedArt"})
+    @EntityGraph(attributePaths = {"card", "equippedArt", "equippedArt.artist"})
     List<PlayerCard> findByUserId(String userId);
 
     @EntityGraph(attributePaths = {"card", "equippedArt"})

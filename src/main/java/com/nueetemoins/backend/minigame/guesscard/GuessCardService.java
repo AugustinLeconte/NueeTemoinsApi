@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
@@ -13,7 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.nueetemoins.backend.card.Card;
+import com.nueetemoins.backend.card.CardNameService;
 import com.nueetemoins.backend.card.CardRepository;
 import com.nueetemoins.backend.minigame.DailyChallengeService;
 import com.nueetemoins.backend.minigame.MiniGameResultService;
@@ -37,6 +36,7 @@ public class GuessCardService {
     private final DailyChallengeService challenges;
     private final CardRepository cardRepository;
     private final MiniGameResultService results;
+    private final CardNameService cardNames;
 
     public record CardName(String id, String name) {}
 
@@ -70,27 +70,28 @@ public class GuessCardService {
     }
 
     /** Liste d'auto-complétion : TOUTES les cartes (sinon la liste trahirait la réponse). */
-    @Transactional(readOnly = true)
     public List<CardName> names(String lang) {
-        return cardRepository.findAll().stream()
-            .map(c -> new CardName(c.getPublicId(), DailyChallengeService.name(c, lang)))
-            .sorted(Comparator.comparing(CardName::name, String.CASE_INSENSITIVE_ORDER))
-            .toList();
+            return cardNames.names(lang).stream()
+            .map(n -> new CardName(n.id(), n.name())).toList();
     }
 
     // ---- logique de jeu ----
     private static int wrong(GuessCardGame g, int level) {
         return (int) g.getAttempts().stream().filter(a -> a.getLevel() == level && !a.isCorrect()).count();
     }
+
     private static boolean solved(GuessCardGame g, int level) {
         return g.getAttempts().stream().anyMatch(a -> a.getLevel() == level && a.isCorrect());
     }
+
     private static boolean done(GuessCardGame g, int level) {
         return solved(g, level) || wrong(g, level) >= MAX_GUESSES;
     }
+
     private static int roundXp(GuessCardGame g, int level) {
         return solved(g, level) ? XP_PER_LEVEL - PENALTY * wrong(g, level) : 0;
     }
+
     private static int currentLevel(GuessCardGame g) {
         for (int l = 1; l <= LEVELS; l++) if (!done(g, l)) return l;
         return 0;
@@ -128,7 +129,7 @@ public class GuessCardService {
     }
 
     private List<String> cardIds(GuessCardGame g) {
-        return challenges.getOrCreate(MiniGameType.GUESS_CARD, g.getPlayedOn()).getCardPublicIds();
+        return challenges.cardIds(MiniGameType.GUESS_CARD, g.getPlayedOn());
     }
 
     private StateView view(GuessCardGame g, String lang) {
@@ -154,31 +155,33 @@ public class GuessCardService {
             int rot = l >= 3 ? ROTATIONS[r.nextInt(ROTATIONS.length)] : 0;
             boolean gray = l >= 2;
 
-            Card target = card(ids.get(l - 1));
+            CardNameService.CardSummary target = summary(ids.get(l - 1), lang);
             final int level = l;
             List<CardName> wrongNames = g.getAttempts().stream()
                 .filter(a -> a.getLevel() == level && !a.isCorrect())
-                .map(a -> toName(card(a.getCardPublicId()), lang)).toList();
+                .map(a -> toName(summary(a.getCardPublicId(), lang))).toList();
 
             if (isDone) { // révélation : carte entière, à l'endroit, en couleur
                 rounds.add(new RoundView(l, status, false, 0, 1.0, 50, 50, wrong,
-                    DailyChallengeService.image(target), wrongNames, toName(target, lang), roundXp(g, l)));
+                    target.imageUrl(), wrongNames, toName(target), roundXp(g, l)));
             } else {
                 rounds.add(new RoundView(l, status, gray, rot, ZOOM[wrong], ox, oy, wrong,
-                    DailyChallengeService.image(target), wrongNames, null, 0));
+                    target.imageUrl(), wrongNames, null, 0));
             }
         }
         return new StateView(current == 0 ? "FINISHED" : "IN_PROGRESS", MAX_GUESSES, current, rounds,
             totalXp, g.getActiveMs());
     }
 
-    private Card card(String publicId) {
-        return cardRepository.findByPublicId(publicId)
+    private CardNameService.CardSummary summary(String publicId, String lang) {
+        return cardNames.summaryOf(publicId, lang)
             .orElseThrow(() -> err(HttpStatus.INTERNAL_SERVER_ERROR, "CARD_MISSING"));
     }
-    private static CardName toName(Card c, String lang) {
-        return new CardName(c.getPublicId(), DailyChallengeService.name(c, lang));
+
+    private static CardName toName(CardNameService.CardSummary s) {
+        return new CardName(s.id(), s.name());
     }
+
     private static ResponseStatusException err(HttpStatus s, String code) {
         return new ResponseStatusException(s, code);
     }

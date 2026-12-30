@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +58,7 @@ public class CardArtService {
                 .toList());
     }
 
+    @EvictCardCaches
     @Transactional
     public CardArtResponse create(String cardPublicId, CardArtRequest req, String lang) {
         Card card = getCardOrThrow(cardPublicId);
@@ -67,6 +69,7 @@ public class CardArtService {
         return toResponse(artRepository.save(art), lang);
     }
 
+    @EvictCardCaches
     @Transactional
     public CardArtResponse update(String artPublicId, CardArtRequest req, String lang) {
         CardArt art = getOrThrow(artPublicId);
@@ -78,6 +81,7 @@ public class CardArtService {
         return toResponse(art, lang);
     }
 
+    @EvictCardCaches
     @Transactional
     public void delete(String artPublicId) {
         CardArt art = getOrThrow(artPublicId);
@@ -93,15 +97,20 @@ public class CardArtService {
         deleteImageAfterCommit(url);
     }
 
-    /** À appeler dans une transaction (accès lazy). */
     public CardArtResponse toResponse(CardArt a, String lang) {
+        return toResponse(a, lang, null);
+    }
+
+
+    /** À appeler dans une transaction (accès lazy). */
+    public CardArtResponse toResponse(CardArt a, String lang, String knownCardTitle) {
         String l = normLocale(lang);
         CardArtTranslation t = a.findTranslation(l)
             .or(() -> a.findTranslation(DEFAULT_LOCALE)).orElse(null);
         Card card = a.getCard();
-        String cardTitle = card.findTranslation(l)
-            .or(() -> card.findTranslation(DEFAULT_LOCALE))
-            .map(CardTranslation::getTitle).orElse(null);
+        String cardTitle = knownCardTitle != null ? knownCardTitle
+            : card.findTranslation(l).or(() -> card.findTranslation(DEFAULT_LOCALE))
+                .map(CardTranslation::getTitle).orElse(null);
         Artist artist = a.getArtist();
         return new CardArtResponse(
             a.getPublicId(), card.getPublicId(), cardTitle,

@@ -11,8 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.nueetemoins.backend.card.Card;
-import com.nueetemoins.backend.card.CardRepository;
+import com.nueetemoins.backend.card.CardNameService;
 import com.nueetemoins.backend.minigame.DailyChallengeService;
 import com.nueetemoins.backend.minigame.MiniGameResultService;
 import com.nueetemoins.backend.minigame.MiniGameType;
@@ -34,7 +33,7 @@ public class MemoryService {
 
     private final MemoryGameRepository games;
     private final DailyChallengeService challenges;
-    private final CardRepository cardRepository;
+    private final CardNameService cardNames;
     private final MiniGameResultService results;
 
     public record Tile(int index, String cardId, String imageUrl, String name) {}
@@ -106,7 +105,7 @@ public class MemoryService {
     }
 
     private List<String> board(MemoryGame g) {
-        return challenges.getOrCreate(MiniGameType.MEMORY, g.getPlayedOn()).getCardPublicIds();
+        return challenges.cardIds(MiniGameType.MEMORY, g.getPlayedOn());
     }
 
     private MemoryState view(MemoryGame g, List<String> board, String lang) {
@@ -119,9 +118,9 @@ public class MemoryService {
     }
 
     private Tile tile(int index, String cardId, String lang) {
-        Card c = cardRepository.findByPublicId(cardId)
+        var s = cardNames.summaryOf(cardId, lang)
             .orElseThrow(() -> err(HttpStatus.INTERNAL_SERVER_ERROR, "CARD_MISSING"));
-        return new Tile(index, cardId, DailyChallengeService.image(c), DailyChallengeService.name(c, lang));
+        return new Tile(index, cardId, s.imageUrl(), s.name());
     }
 
     private static ResponseStatusException err(HttpStatus s, String code) {

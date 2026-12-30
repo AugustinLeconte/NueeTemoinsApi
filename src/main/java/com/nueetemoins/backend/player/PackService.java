@@ -5,12 +5,8 @@ import java.time.LocalDate;
 import java.time.MonthDay;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
-import java.util.Set;
-import java.util.UUID;
 import java.util.function.ToIntFunction;
-import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,14 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.nueetemoins.backend.achievement.AchievementService;
-import com.nueetemoins.backend.card.ArtSource;
-import com.nueetemoins.backend.card.Card;
 import com.nueetemoins.backend.card.CardArt;
 import com.nueetemoins.backend.card.CardArtRepository;
 import com.nueetemoins.backend.card.CardArtService;
 import com.nueetemoins.backend.card.CardRarity;
 import com.nueetemoins.backend.player.dto.DrawnItem;
 import com.nueetemoins.backend.player.dto.PackResult;
+import com.nueetemoins.backend.player.dto.PoolArt;
+import com.nueetemoins.backend.player.dto.PoolSaint;
 
 import lombok.RequiredArgsConstructor;
 
@@ -33,13 +29,13 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PackService {
 
-    private static final Set<ArtSource> POOL_SOURCES = Set.of(ArtSource.DEFAULT, ArtSource.PACK);
     private static final String DEFAULT_COUNTRY = "FR";
 
     private final CardArtRepository artRepository;
     private final PlayerCollectionService collection;
     private final CardArtService cardArtService;
     private final AchievementService achievements;
+    private final PackPoolProvider packPool;
 
     private final Random random = new SecureRandom();
 
@@ -56,12 +52,10 @@ public class PackService {
 
     @Transactional
     public PackResult open(String userId, PlayerWallet wallet, PackType type, String lang, String country) {
-        List<CardArt> pool = artRepository.findPackPool(POOL_SOURCES);
+        List<PoolSaint> pool = packPool.pool();
         if (pool.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "No art available");
         }
-        Map<UUID, List<CardArt>> byCard = pool.stream()
-            .collect(Collectors.groupingBy(a -> a.getCard().getId()));
 
         boolean pityActive = wallet.getPacksSinceRare() >= GameRules.PITY_THRESHOLD;
         boolean gotRare = false;
@@ -85,10 +79,10 @@ public class PackService {
                 continue;
             }
 
-
             CardRarity min = pitySlot ? GameRules.PITY_MIN : CardRarity.COMMON;
             CardRarity target = rollRarity(type, min);
-            CardArt art = pickArt(byCard, target, min, country);
+            PoolArt picked = pickArt(pool, target, min, country);
+            CardArt art = artRepository.findByPublicId(picked.publicId()).orElseThrow();
             if (art.getRarity().ordinal() >= GameRules.PITY_MIN.ordinal()) {
                 gotRare = true;
             }
@@ -117,17 +111,16 @@ public class PackService {
         return weighted(candidates, type::weightOf);
     }
 
-    @SuppressWarnings("null")
-    private CardArt pickArt(Map<UUID, List<CardArt>> byCard, CardRarity target, CardRarity min, String country) {
-        List<List<CardArt>> saints = byCard.values().stream()
-            .filter(arts -> arts.stream().anyMatch(a -> a.getRarity().ordinal() >= min.ordinal()))
+    private PoolArt pickArt(List<PoolSaint> pool, CardRarity target, CardRarity min, String country) {
+        List<PoolSaint> saints = pool.stream()
+            .filter(s -> s.arts().stream().anyMatch(a -> a.rarity().ordinal() >= min.ordinal()))
             .toList();
-        List<CardArt> arts = weighted(saints, l -> saintWeight(l.get(0).getCard(), country));
+        PoolSaint saint = weighted(saints, s -> saintWeight(s, country));
 
         for (CardRarity r : searchOrder(target, min)) {
-            List<CardArt> sameRarity = arts.stream().filter(a -> a.getRarity() == r).toList();
+            List<PoolArt> sameRarity = saint.arts().stream().filter(a -> a.rarity() == r).toList();
             if (!sameRarity.isEmpty()) {
-                return weighted(sameRarity, CardArt::getDropWeight);
+                return weighted(sameRarity, PoolArt::dropWeight);
             }
         }
         throw new IllegalStateException("No art found for target " + target);
@@ -140,13 +133,10 @@ public class PackService {
         return order;
     }
 
-    private int saintWeight(Card card, String country) {
+    private int saintWeight(PoolSaint saint, String country) {
         MonthDay today = MonthDay.now(PlayerCollectionService.ZONE);
-        boolean feast = card.findFeastDate(country)
-            .or(() -> card.findFeastDate(DEFAULT_COUNTRY))
-            .filter(f -> f.getMonth() == today.getMonthValue() && f.getDay() == today.getDayOfMonth())
-            .isPresent();
-        return feast ? GameRules.FEAST_BOOST : 1;
+        MonthDay feast = saint.feasts().getOrDefault(country, saint.feasts().get(DEFAULT_COUNTRY));
+        return today.equals(feast) ? GameRules.FEAST_BOOST : 1;
     }
 
     private <T> T weighted(List<T> items, ToIntFunction<T> weight) {

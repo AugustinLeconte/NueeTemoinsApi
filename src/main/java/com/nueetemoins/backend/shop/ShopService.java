@@ -5,9 +5,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -38,15 +41,18 @@ public class ShopService {
     private final CardArtService cardArtService;
     private final AchievementService achievementService;
 
+    private final ShopPoolProvider shopPool;
+
     /** Même joueur + même jour = mêmes illustrations. */
     private List<CardArt> dailyShopArts(String userId) {
-        List<CardArt> pool = new ArrayList<>(cardArtRepository.findBySourceWithCard(ArtSource.SHOP));
-        pool.addAll(cardArtRepository.findBySourceWithCard(ArtSource.PACK));
-        pool.removeIf(a -> !a.isObtainable());
-        pool.sort(Comparator.comparing(CardArt::getPublicId));
+        List<String> ids = new ArrayList<>(shopPool.poolIds());
         long seed = LocalDate.now(PlayerCollectionService.ZONE).toEpochDay() * 31L + userId.hashCode();
-        Collections.shuffle(pool, new Random(seed));
-        return pool.stream().limit(GameRules.SHOP_ART_COUNT).toList();
+        Collections.shuffle(ids, new Random(seed));
+        List<String> picked = ids.stream().limit(GameRules.SHOP_ART_COUNT).toList();
+
+        Map<String, CardArt> byId = cardArtRepository.findByPublicIdIn(picked).stream()
+            .collect(Collectors.toMap(CardArt::getPublicId, a -> a));
+        return picked.stream().map(byId::get).filter(Objects::nonNull).toList();
     }
 
     @Transactional(readOnly = true)

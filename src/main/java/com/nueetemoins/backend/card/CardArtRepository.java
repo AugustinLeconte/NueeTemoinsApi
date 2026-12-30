@@ -5,13 +5,19 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface CardArtRepository extends JpaRepository<CardArt, UUID> {
 
+    @EntityGraph(attributePaths = "card")
+    List<CardArt> findByPublicIdIn(Collection<String> publicIds);
+
+    @EntityGraph(attributePaths = "card")
     Optional<CardArt> findByPublicId(String publicId);
+
     boolean existsByPublicId(String publicId);
     boolean existsByArtistId(UUID artistId);
     Optional<CardArt> findByCardIdAndSource(UUID cardId, ArtSource source);
@@ -25,4 +31,5 @@ public interface CardArtRepository extends JpaRepository<CardArt, UUID> {
 
     @Query("select a from CardArt a join fetch a.card where a.source = :source and a.obtainable = true")
     List<CardArt> findBySourceWithCard(@Param("source") ArtSource source);
+
 }

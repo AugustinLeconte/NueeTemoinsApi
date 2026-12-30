@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,8 @@ public class CardNameService {
 
     private final CardRepository cardRepository;
 
+    @Cacheable(cacheNames = "cardNames",
+        key = "T(com.nueetemoins.backend.card.CardService).normLocale(#lang)")
     @Transactional(readOnly = true)
     public List<CardName> names(String lang) {
         return cardRepository.findAll().stream()
@@ -40,6 +43,8 @@ public class CardNameService {
             .orElse(null);
     }
 
+    @Cacheable(cacheNames = "cardSummary",
+        key = "#publicId + '-' + T(com.nueetemoins.backend.card.CardService).normLocale(#lang)")
     @Transactional(readOnly = true)
     public Optional<CardSummary> summaryOf(String publicId, String lang) {
         return cardRepository.findByPublicId(publicId).map(c -> new CardSummary(

@@ -12,6 +12,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -133,5 +134,11 @@ public class DailyChallengeService {
 
     public static String image(Card c) {
         return c.findDefaultArt().map(CardArt::getImageUrl).orElse(null);
+    }
+
+    @Cacheable(cacheNames = "dailyChallengeIds", key = "#game.name() + '-' + #day")
+    @Transactional
+    public List<String> cardIds(MiniGameType game, LocalDate day) {
+        return List.copyOf(getOrCreate(game, day).getCardPublicIds());
     }
 }

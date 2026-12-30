@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.nueetemoins.backend.card.CardNameService;
+import com.nueetemoins.backend.card.EvictCardCaches;
 
 import lombok.RequiredArgsConstructor;
 
@@ -51,6 +54,7 @@ public class ProfileService {
             rs.getBoolean("tutorial_completed"));
     }
 
+    @Cacheable(cacheNames = "profiles", key = "#userId")
     public Info require(String userId) {
         List<Info> rows = jdbc.query(
             "SELECT pseudo, country, language, patron_card_id, terms_accepted_version, role, tutorial_completed  FROM profiles WHERE user_id = ?",
@@ -87,6 +91,7 @@ public class ProfileService {
     }
 
     /** cardId null ou vide = retirer le saint patron. */
+    @EvictCardCaches
     public void setPatron(String userId, String cardId) {
         String id = (cardId == null || cardId.isBlank()) ? null : cardId;
         if (id != null && !cards.exists(id)) {
@@ -102,12 +107,14 @@ public class ProfileService {
         return rows.isEmpty() ? Role.USER : Role.valueOf(rows.get(0).toUpperCase());
     }
 
+    @CacheEvict(cacheNames = "profiles", key = "#userId")
     public void setRole(String userId, Role role) {
         int updated = jdbc.update("UPDATE profiles SET role = ? WHERE user_id = ?",
             role.name().toLowerCase(), userId);
         if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
     }
 
+    @CacheEvict(cacheNames = "profiles", key = "#userId")
     public void setLanguage(String userId, String language) {
         if (language == null || !SUPPORTED_LANGUAGES.contains(language)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported language");
@@ -116,6 +123,7 @@ public class ProfileService {
         if (updated == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found");
     }
 
+    @CacheEvict(cacheNames = "profiles", key = "#userId")
     public void setTutorialCompleted(String userId, boolean completed) {
         int updated = jdbc.update("UPDATE profiles SET tutorial_completed = ? WHERE user_id = ?",
             completed, userId);

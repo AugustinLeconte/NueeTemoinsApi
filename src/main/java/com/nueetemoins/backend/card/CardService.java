@@ -10,6 +10,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,6 +47,8 @@ public class CardService {
     private final CardArtService cardArtService;
     private final PlayerCardRepository playerCardRepository;
 
+    @Cacheable(cacheNames = "cardList",
+        key = "T(com.nueetemoins.backend.card.CardService).normLocale(#lang) + '-' + T(com.nueetemoins.backend.card.CardService).normCountry(#country)")
     @Transactional(readOnly = true)
     public List<CardResponse> findAll(String lang, String country) {
         String l = normLocale(lang);
@@ -65,11 +69,14 @@ public class CardService {
             .toList();
     }
 
+    @Cacheable(cacheNames = "cardOne",
+        key = "#publicId + '-' + T(com.nueetemoins.backend.card.CardService).normLocale(#lang) + '-' + T(com.nueetemoins.backend.card.CardService).normCountry(#country)")
     @Transactional(readOnly = true)
     public CardResponse findByPublicId(String publicId, String lang, String country) {
         return toResponse(getOrThrow(publicId), normLocale(lang), normCountry(country));
     }
 
+    @EvictCardCaches
     @Transactional
     public CardResponse create(CardRequest req, String lang, String country) {
         Card card = new Card();
@@ -87,12 +94,14 @@ public class CardService {
         return toResponse(cardRepository.save(card), normLocale(lang), normCountry(country));
     }
 
+    @EvictCardCaches
     @Transactional
     public void putTranslation(String publicId, String locale, TranslationRequest req) {
         upsertTranslation(getOrThrow(publicId),
             new TranslationRequest(locale, req.title(), req.subtitle(), req.description()));
     }
 
+    @EvictCardCaches
     @Transactional
     public void putFeastDate(String publicId, String countryCode, FeastDateRequest req) {
         upsertFeastDate(getOrThrow(publicId),
@@ -113,6 +122,7 @@ public class CardService {
         t.setDescription(req.description());
     }
 
+    @EvictCardCaches
     @Transactional
     public void putFamilies(String publicId, List<String> familyIds) {
         Card card = getOrThrow(publicId);
@@ -135,6 +145,7 @@ public class CardService {
             c.isGuessCardEnabled());
     }
 
+    @EvictCardCaches
     @Transactional
     public CardResponse update(String publicId, CardRequest req, String lang, String country) {
         Card card = getOrThrow(publicId);
@@ -164,6 +175,7 @@ public class CardService {
         return toResponse(card, normLocale(lang), normCountry(country));
     }
 
+    @EvictCardCaches
     @Transactional
     public void delete(String publicId) {
         Card card = getOrThrow(publicId);
@@ -244,6 +256,8 @@ public class CardService {
         });
     }
 
+    @Cacheable(cacheNames = "saintsOfDay",
+        key = "(#date != null ? #date : T(java.time.LocalDate).now()).toString() + '-' + T(com.nueetemoins.backend.card.CardService).normLocale(#lang) + '-' + T(com.nueetemoins.backend.card.CardService).normCountry(#country)")
     @Transactional(readOnly = true)
     public List<CardResponse> findSaintsOfTheDay(LocalDate date, String lang, String country) {
         String l = normLocale(lang);
@@ -261,6 +275,6 @@ public class CardService {
             .toList();
     }
 
-    private static String normLocale(String l)  { return (l == null || l.isBlank()) ? DEFAULT_LOCALE  : l.trim().toLowerCase(); }
-    private static String normCountry(String c) { return (c == null || c.isBlank()) ? DEFAULT_COUNTRY : c.trim().toUpperCase(); }
+    public static String normLocale(String l)  { return (l == null || l.isBlank()) ? DEFAULT_LOCALE  : l.trim().toLowerCase(); }
+    public static String normCountry(String c) { return (c == null || c.isBlank()) ? DEFAULT_COUNTRY : c.trim().toUpperCase(); }
 }
