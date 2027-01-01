@@ -30,7 +30,8 @@ public class CacheConfig {
             cache("cardSummary", 3000, Duration.ofHours(6)),
             cache("cardNames", 20, Duration.ofHours(6)),
             cache("dailyChallengeIds", 10, Duration.ofDays(2)),
-            cache("leaderboardStats", 1, Duration.ofMinutes(2))
+            cache("leaderboardStats", 1, Duration.ofMinutes(2)),
+            cache("profiles", 2000, Duration.ofMinutes(10))
         ));
         return m;
     }
